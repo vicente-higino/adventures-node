@@ -7,9 +7,11 @@ import {
     CriticalRoll,
     createPlayerRandom,
     getAdventureTheme,
+    getWagerAdjustedLootRarityWeights,
     isAdventureThemeCode,
     ModifierEntry,
     pickSeeded,
+    pickWeightedSeeded,
     resolveAdventureCheck,
     selectThemeLoot,
 } from "@/adventures/rpg";
@@ -101,8 +103,16 @@ function messagesFromJson(value: unknown): string[] | undefined {
     return Array.isArray(value) && value.every(entry => typeof entry === "string") ? value : undefined;
 }
 
-function pickSpecialLoot(seed: string, userId: string) {
-    return pickSeeded(ADVENTURE_ITEMS, seed, userId, "raid-loot");
+function pickSpecialLoot(seed: string, userId: string, wager = 0) {
+    const rarityWeights = getWagerAdjustedLootRarityWeights(wager);
+    return pickWeightedSeeded(
+        ADVENTURE_ITEMS.map(item => ({ value: item, weight: rarityWeights[item.rarity] })),
+        "adventure-rpg-v1",
+        seed,
+        userId,
+        "raid-loot",
+        wager,
+    );
 }
 
 function getCriticalFailureStatus(theme: string) {
@@ -254,8 +264,8 @@ export async function handleRpgAdventureEnd({ channelLogin, channelProviderId, a
                         const loot =
                             resolution.roll === 20
                                 ? isAdventureThemeCode(scenario.theme)
-                                    ? selectThemeLoot(scenario.theme, adventure.resolutionSeed!, player.userId)
-                                    : pickSpecialLoot(adventure.resolutionSeed!, player.userId)
+                                    ? selectThemeLoot(scenario.theme, adventure.resolutionSeed!, player.userId, Number(player.buyin))
+                                    : pickSpecialLoot(adventure.resolutionSeed!, player.userId, Number(player.buyin))
                                 : undefined;
                         const status =
                             resolution.roll === 20

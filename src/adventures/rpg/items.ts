@@ -26,6 +26,21 @@ export interface AdventureItemDefinition {
 export const LOOT_RARITY_WEIGHTS: Readonly<Record<AdventureItemRarity, number>> = { common: 65, uncommon: 25, rare: 8, epic: 2 };
 export const ADVENTURE_ITEM_MODIFIER_BY_RARITY: Readonly<Record<AdventureItemRarity, number>> = { common: 1, uncommon: 2, rare: 3, epic: 4 };
 
+const WAGER_LOOT_SCALE = 100_000;
+
+/** Larger wagers improve rarity odds using a bounded, logarithmic-style curve. */
+export function getWagerAdjustedLootRarityWeights(wager: number): Readonly<Record<AdventureItemRarity, number>> {
+    if (!Number.isFinite(wager) || wager < 0) throw new RangeError("Wager must be finite and non-negative");
+
+    const wagerBoost = Math.sqrt(wager / (wager + WAGER_LOOT_SCALE));
+    return {
+        common: LOOT_RARITY_WEIGHTS.common,
+        uncommon: LOOT_RARITY_WEIGHTS.uncommon * (1 + wagerBoost),
+        rare: LOOT_RARITY_WEIGHTS.rare * (1 + wagerBoost * 3),
+        epic: LOOT_RARITY_WEIGHTS.epic * (1 + wagerBoost * 5),
+    };
+}
+
 /** Each modifier point is worth five percentage points before the payout cap. */
 export function getAdventureItemModifier(item: Pick<AdventureItemDefinition, "rarity">): number {
     return ADVENTURE_ITEM_MODIFIER_BY_RARITY[item.rarity];
@@ -422,14 +437,16 @@ export function getThemeLoot(theme: AdventureThemeCode): readonly AdventureItemD
     return ADVENTURE_ITEMS.filter(item => item.theme === theme);
 }
 
-export function selectThemeLoot(theme: AdventureThemeCode, adventureSeed: SeedPart, playerId: SeedPart): AdventureItemDefinition {
+export function selectThemeLoot(theme: AdventureThemeCode, adventureSeed: SeedPart, playerId: SeedPart, wager = 0): AdventureItemDefinition {
     const loot = getThemeLoot(theme);
+    const rarityWeights = getWagerAdjustedLootRarityWeights(wager);
     return pickWeightedSeeded(
-        loot.map(item => ({ value: item, weight: LOOT_RARITY_WEIGHTS[item.rarity] })),
+        loot.map(item => ({ value: item, weight: rarityWeights[item.rarity] })),
         "adventure-rpg-v1",
         adventureSeed,
         playerId,
         "loot",
         theme,
+        wager,
     );
 }

@@ -12,6 +12,7 @@ import {
     formatAdventureClassNames,
     formatAdventureCheckModifiers,
     getAdventureItemModifier,
+    getWagerAdjustedLootRarityWeights,
     parseAdventureClass,
     payoutBaseSuccessChance,
     payoutAwareChanceCap,
@@ -164,6 +165,19 @@ describe("seeded resolution and loot", () => {
     it("selects deterministic theme loot", () => {
         expect(selectThemeLoot("pirate", "reef-seed", "user-123")).toEqual(selectThemeLoot("pirate", "reef-seed", "user-123"));
         expect(selectThemeLoot("pirate", "reef-seed", "user-123").theme).toBe("pirate");
+    });
+
+    it("improves rare loot weights as the wager increases", () => {
+        const low = getWagerAdjustedLootRarityWeights(0);
+        const high = getWagerAdjustedLootRarityWeights(1_000_000);
+
+        expect(low).toEqual({ common: 65, uncommon: 25, rare: 8, epic: 2 });
+        expect(high.common).toBe(low.common);
+        expect(high.uncommon).toBeGreaterThan(low.uncommon);
+        expect(high.rare).toBeGreaterThan(low.rare * 2);
+        expect(high.epic).toBeGreaterThan(low.epic * 3);
+        expect(selectThemeLoot("pirate", "reef-seed", "user-123", 0)).toBeDefined();
+        expect(selectThemeLoot("pirate", "reef-seed", "user-123", 1_000_000)).toBeDefined();
     });
 
     it("maps loot rarity to a five, ten, or fifteen point odds bonus", () => {
