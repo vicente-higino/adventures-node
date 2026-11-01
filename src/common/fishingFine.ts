@@ -12,7 +12,7 @@ export const FISHING_FINE_BRACKETS = [
 ] as const;
 
 const BASE_FISHING_FINE_CHANCE = 0.01;
-const FISHING_FINE_CHANCE_REDUCTION_PER_ROD_LEVEL = 0.0005;
+const FISHING_FINE_CHANCE_REDUCTION_PER_ROD_LEVEL = 0.00165;
 const MIN_FISHING_FINE_CHANCE = 0.005;
 
 export function getFishingFineChance(rodLevel: number): number {
