@@ -10,6 +10,8 @@ interface KeywordCommand {
     offlineOnly?: boolean;
 }
 
+const invisibleCommandCharacters = /[\p{Cc}\u00AD\u061C\u200B-\u200C\u200E-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu;
+
 class BotCommandWithKeywords extends BotCommand {
     private _name: string;
     private _keywords: string[];
@@ -38,9 +40,10 @@ class BotCommandWithKeywords extends BotCommand {
     }
 
     match(line: string, prefix: string): string[] | null {
-        let [command, ...params] = line.replaceAll(/[^\x20-\x7E]/g, "").split(" ");
+        const sanitizedLine = line.replaceAll(invisibleCommandCharacters, "");
+        let [command, ...params] = sanitizedLine.split(" ");
         let trimmedParams = params.map(p => p.trim()).filter(p => p !== "");
-        if (this.matchesKeyword(line, this._ignoreCase)) {
+        if (this.matchesKeyword(sanitizedLine, this._ignoreCase)) {
             return [command, ...trimmedParams];
         }
         if (!command.startsWith(prefix)) {
