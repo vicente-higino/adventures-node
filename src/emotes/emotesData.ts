@@ -31,6 +31,7 @@ export type EmoteProvider = "native" | "bttv" | "ffz" | "7tv";
 
 // Define all unique emotes with their providers (single source of truth)
 export const EMOTE_DEFINITIONS = {
+    poga: { name: "poga", provider: "7tv" },
     POLICE: { name: "POLICE", provider: "7tv" },
     PauseChamp: { name: "PauseChamp", provider: "7tv" },
     AlienDance: { name: "AlienDance", provider: "bttv" },
@@ -301,7 +302,7 @@ export const CATEGORY_EMOTES_RECORD = {
     [EmoteCategory.FROG]: Emotes("FROG", "Pog", "frogJam"),
     [EmoteCategory.BLOBFISH]: Emotes("FishMoley"),
     [EmoteCategory.SURGEONFISH]: Emotes("fusDory"),
-    [EmoteCategory.VALUE]: Emotes("WAJAJA", "pogg", "poggSpin", "YIPPIE", "POGGIES", "POGGERS", "Pog", "HOLY", "Cereal", "MUGA", "OOOO"),
+    [EmoteCategory.VALUE]: Emotes("WAJAJA", "pogg", "poggSpin", "YIPPIE", "POGGIES", "POGGERS", "Pog", "HOLY", "Cereal", "MUGA", "OOOO","poga"),
     [EmoteCategory.EVENT_STARTED]: Emotes("pogg", "YIPPIE", "POGGIES", "POGGERS", "Pog", "Cereal", "OOOO"),
     [EmoteCategory.FUKURA]: Emotes("NatePOG", "kuraPeek", "CLIPSS"),
 } as const;

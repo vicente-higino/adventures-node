@@ -39,6 +39,7 @@ export const VALUE_EMOTES: { threshold: number; emote: EmoteName }[] = [
     { threshold: 800, emote: VALUE_EMOTES_LIST?.Pog?.name ?? "Pog" }, //  < 800
     { threshold: 1000, emote: VALUE_EMOTES_LIST?.HOLY?.name ?? "HOLY" }, //  < 1000
     { threshold: 5000, emote: VALUE_EMOTES_LIST?.Cereal?.name ?? "Cereal" }, //  < 2500
+    { threshold: 10000, emote: VALUE_EMOTES_LIST?.poga?.name ?? "poga" }, //  < 10000
     { threshold: 15000, emote: VALUE_EMOTES_LIST?.MUGA?.name ?? "MUGA" }, //  < 5000
     { threshold: Infinity, emote: VALUE_EMOTES_LIST?.OOOO?.name ?? "OOOO" }, // >= 5000
 ];
