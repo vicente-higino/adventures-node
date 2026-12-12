@@ -1,14 +1,14 @@
 import { ADVENTURE_ITEMS, LOOT_RARITY_WEIGHTS } from "@/adventures/rpg";
 
 export const FISH_TRASH_TREASURE_BASE_CHANCE = 0.25;
-export const FISH_TRASH_TREASURE_ROD_MULTIPLIER = 1.125;
+export const FISH_TRASH_TREASURE_ROD_MULTIPLIER = 1.13;
 
 export const FISH_TRASH_REWARD_TABLE = [
-    { type: "silver", weight: 5 },
-    { type: "adventure-ticket", weight: 3 },
-    { type: "legendary-event-ticket", weight: 2 },
-    { type: "legendary-bait", weight: 1 },
-    { type: "adventure-loot", weight: 0.25 },
+    { type: "silver", weight: 20 },
+    { type: "adventure-ticket", weight: 15 },
+    { type: "legendary-event-ticket", weight: 8 },
+    { type: "legendary-bait", weight: 5 },
+    { type: "adventure-loot", weight: 1 },
 ] as const;
 
 export const FISHING_ADVENTURE_LOOT_TABLE = ADVENTURE_ITEMS.map(item => ({ item, weight: LOOT_RARITY_WEIGHTS[item.rarity] }));
