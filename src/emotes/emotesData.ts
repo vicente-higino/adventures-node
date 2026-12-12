@@ -205,11 +205,11 @@ export const CATEGORY_EMOTES_RECORD = {
         "Erm",
         "NoNo",
     ),
-    [EmoteCategory.CONGRATULATIONS]: { EZ_Clap: EmoteBundle("EZ", "Clap"), ...Emotes("peepoClap", "clappi", "catClap", "Pog") },
-    [EmoteCategory.CONGRATULATIONS_TRASH_FISH_DEX]: Emotes("peepoClap", "clappi", "catClap", "Pog", "WW"),
+    [EmoteCategory.CONGRATULATIONS]: { EZ_Clap: EmoteBundle("EZ", "Clap"), ...Emotes("peepoClap", "clappi", "catClap", "Pog", "poga") },
+    [EmoteCategory.CONGRATULATIONS_TRASH_FISH_DEX]: Emotes("peepoClap", "clappi", "catClap", "Pog", "WW", "poga"),
     [EmoteCategory.DUEL_WIN]: {
         EZ_Clap: EmoteBundle("EZ", "Clap"),
-        ...Emotes("EZ", "Pog", "pogg", "poggSpin", "POGGERS", "POGGIES", "WW", "HOLY", "OOOO", "MUGA", "Cereal", "gg"),
+        ...Emotes("EZ", "Pog", "pogg", "poggSpin", "POGGERS", "POGGIES", "WW", "HOLY", "OOOO", "MUGA", "Cereal", "gg", "poga"),
     },
     [EmoteCategory.FACTS]: Emotes("fusNotes", "NERD", "mhm", "Nerdge", "yapping", "YAPPP", "fusG", "peepoTalk", "CatNerd", "PepoG"),
     [EmoteCategory.QUOTES]: Emotes("fusNotes", "NERD", "mhm", "Nerdge", "yapping", "YAPPP", "fusG", "peepoTalk", "CatNerd", "PepoG", "Life", "Gaze"),
@@ -302,7 +302,7 @@ export const CATEGORY_EMOTES_RECORD = {
     [EmoteCategory.FROG]: Emotes("FROG", "Pog", "frogJam"),
     [EmoteCategory.BLOBFISH]: Emotes("FishMoley"),
     [EmoteCategory.SURGEONFISH]: Emotes("fusDory"),
-    [EmoteCategory.VALUE]: Emotes("WAJAJA", "pogg", "poggSpin", "YIPPIE", "POGGIES", "POGGERS", "Pog", "HOLY", "Cereal", "MUGA", "OOOO","poga"),
+    [EmoteCategory.VALUE]: Emotes("WAJAJA", "pogg", "poggSpin", "YIPPIE", "POGGIES", "POGGERS", "Pog", "HOLY", "Cereal", "MUGA", "OOOO", "poga"),
     [EmoteCategory.EVENT_STARTED]: Emotes("pogg", "YIPPIE", "POGGIES", "POGGERS", "Pog", "Cereal", "OOOO"),
     [EmoteCategory.FUKURA]: Emotes("NatePOG", "kuraPeek", "CLIPSS"),
 } as const;
