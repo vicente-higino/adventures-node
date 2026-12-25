@@ -78,7 +78,7 @@ Hono, Prisma, and Twurple.
 - When an Adventure Ticket drops, its weighted multiplier is 90% for 2x, 8%
   for 3x, 1.6% for 4x, and 0.4% for 5x. These weights are also stored in each
   redeemable's synced config.
-- `!char` shows gear, status, and record. `!inv loot` lists adventure loot;
+- `!char` shows gear, status, and record. `!inv` lists tickets;
   the strongest owned item for each adventure theme is applied automatically.
 - Resolution uses the legacy-style narrative and survivor list, adding compact
   critical, loot, status, streak, and recovery information. `!advlast [username]`
