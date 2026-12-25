@@ -27,20 +27,20 @@ describe("adventure multiplier tickets", () => {
 
     it("weights higher multiplier drops as increasingly rare", () => {
         expect(ADVENTURE_TICKET_DROP_TABLE).toEqual([
-            { multiplier: 2, weight: 225 },
-            { multiplier: 3, weight: 20 },
-            { multiplier: 4, weight: 4 },
-            { multiplier: 5, weight: 1 },
+            { multiplier: 2, weight: 50 },
+            { multiplier: 3, weight: 30 },
+            { multiplier: 4, weight: 15 },
+            { multiplier: 5, weight: 5 },
         ]);
         const totalWeight = ADVENTURE_TICKET_DROP_TABLE.reduce((total, ticket) => total + ticket.weight, 0);
-        expect(ADVENTURE_TICKET_DROP_TABLE.map(ticket => ticket.weight / totalWeight)).toEqual([0.9, 0.08, 0.016, 0.004]);
+        expect(ADVENTURE_TICKET_DROP_TABLE.map(ticket => ticket.weight / totalWeight)).toEqual([0.5, 0.3, 0.15, 0.05]);
 
         const syncedConfigs = redeemables.filter(redeemable => redeemable.type === "START_ADVENTURE_MULTIPLIER").map(redeemable => redeemable.config);
         expect(syncedConfigs).toEqual([
-            { multiplier: 2, dropWeight: 225 },
-            { multiplier: 3, dropWeight: 20 },
-            { multiplier: 4, dropWeight: 4 },
-            { multiplier: 5, dropWeight: 1 },
+            { multiplier: 2, dropWeight: 50 },
+            { multiplier: 3, dropWeight: 30 },
+            { multiplier: 4, dropWeight: 15 },
+            { multiplier: 5, dropWeight: 5 },
         ]);
     });
 });

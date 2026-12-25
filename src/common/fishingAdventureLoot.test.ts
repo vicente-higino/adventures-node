@@ -3,18 +3,18 @@ import { FISH_TRASH_REWARD_TABLE, FISHING_ADVENTURE_LOOT_TABLE, getFishingAdvent
 
 describe("fishing adventure loot", () => {
     it("is substantially rarer than the five-percent adventure loot roll", () => {
-        expect(getFishingAdventureLootChancePerTrash(0)).toBeCloseTo(0.005556, 6);
-        expect(getFishingAdventureLootChancePerTrash(5)).toBeCloseTo(0.010011, 6);
+        expect(getFishingAdventureLootChancePerTrash(0)).toBeCloseTo(0.005102, 6);
+        expect(getFishingAdventureLootChancePerTrash(5)).toBeCloseTo(0.0094, 6);
         expect(getFishingAdventureLootChancePerTrash(5)).toBeLessThan(0.05);
     });
 
     it("uses a small weight in the existing trash reward pool", () => {
         expect(FISH_TRASH_REWARD_TABLE).toEqual([
-            { type: "silver", weight: 5 },
-            { type: "adventure-ticket", weight: 3 },
-            { type: "legendary-event-ticket", weight: 2 },
-            { type: "legendary-bait", weight: 1 },
-            { type: "adventure-loot", weight: 0.25 },
+            { type: "silver", weight: 20 },
+            { type: "adventure-ticket", weight: 15 },
+            { type: "legendary-event-ticket", weight: 8 },
+            { type: "legendary-bait", weight: 5 },
+            { type: "adventure-loot", weight: 1 },
         ]);
     });
 

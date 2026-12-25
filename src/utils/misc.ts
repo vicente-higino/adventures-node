@@ -103,7 +103,7 @@ export function calculateAmount(amountStr: string, availableAmount: number, curr
     let isDelta = false;
     let sign = 1;
     let amountPart = cleanedAmountStr;
-    const numericSuffixRegex = /^(\d*(\.\d+)?)([kmb])?$/i;
+    const numericSuffixRegex = /^(\d+(\.\d+)?|\.\d+)([kmb])?$/i; // requires a digit, otherwise parseFloat gives NaN
     // Handle "to:X" syntax
     if (cleanedAmountStr.startsWith("to:")) {
         // Parse the target value (support K/M/B suffixes)

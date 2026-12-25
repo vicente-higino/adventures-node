@@ -28,13 +28,13 @@ describe("calculateFishingFine", () => {
     });
 
     it("randomizes the fine between 50% and 150% of the progressive amount", () => {
-        expect(calculateRandomFishingFine(500, () => 0)).toBe(3);
-        expect(calculateRandomFishingFine(500, () => 0.999999)).toBe(7);
+        expect(calculateRandomFishingFine(10_000, () => 0)).toBe(89);
+        expect(calculateRandomFishingFine(10_000, () => 0.999999)).toBe(265);
     });
 
-    it("keeps small fines at least one silver", () => {
-        expect(calculateRandomFishingFine(100, () => 0)).toBe(1);
-        expect(calculateRandomFishingFine(100, () => 0.999999)).toBe(1);
+    it("keeps small fines at least 50 silver", () => {
+        expect(calculateRandomFishingFine(100, () => 0)).toBe(50);
+        expect(calculateRandomFishingFine(100, () => 0.999999)).toBe(50);
     });
 
     it("formats the marginal brackets for users", () => {
@@ -45,14 +45,14 @@ describe("calculateFishingFine", () => {
 
     it("formats the personalized rate and estimated fine separately", () => {
         expect(formatUserFishingFineRates("viewer", 10_076, 6)).toBe(
-            "@viewer: 2.5% marginal rate, 0.7% catch chance per eligible cast. Estimated fine: 90-268 silver.",
+            "@viewer: 2.5% marginal rate, 0.5% catch chance. Estimated fine: 90-268 silver.",
         );
     });
 
     it.each([
         [0, 0.01],
-        [1, 0.0095],
-        [6, 0.007],
+        [1, 0.00835],
+        [6, 0.005],
         [10, 0.005],
         [20, 0.005],
     ])("sets the fine chance for rod level %i to %i", (rodLevel, expectedChance) => {

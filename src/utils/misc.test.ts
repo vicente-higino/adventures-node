@@ -237,6 +237,14 @@ describe("calculateAmount", () => {
         it("should return 0 for invalid suffix format", () => {
             expect(calculateAmount("1km", available)).toBe(0);
             expect(calculateAmount("k", available)).toBe(0);
+            expect(calculateAmount("+k", available, 100)).toBe(100);
+            expect(calculateAmount("to:k", available, undefined, true, 2)).toBe(0);
+            expect(calculateAmount("k:", available)).toBe(0);
+        });
+
+        it("should handle decimals without a leading zero", () => {
+            expect(calculateAmount(".5k", available)).toBe(500);
+            expect(calculateAmount("k:.5k", available)).toBe(500);
         });
     });
 
@@ -367,7 +375,7 @@ describe("streak bonuses", () => {
     it("scales win bonus with streak length and the current wager", () => {
         expect(calculateWinStreakBonus(2, 100_000)).toBe(0);
         expect(calculateWinStreakBonus(3, 100_000)).toBe(15_000);
-        expect(calculateWinStreakBonus(5, 1)).toBe(0);
+        expect(calculateWinStreakBonus(5, 1)).toBe(1); // minimum bonus of 1
         expect(calculateWinStreakBonus(9, 1)).toBe(1);
     });
 

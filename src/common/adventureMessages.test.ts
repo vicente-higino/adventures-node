@@ -44,7 +44,8 @@ describe("RPG adventure chat rendering", () => {
         const rendered = messages[0];
 
         expect(messages).toHaveLength(1);
-        expect(rendered).toContain("The Black Reef. A storm closes in.");
+        expect(rendered).toContain("A storm closes in.");
+        expect(rendered).not.toContain("The Black Reef");
         expect(rendered).toContain("Player1 crossed the dangerous passage. Player2 crossed the dangerous passage.");
         expect(rendered).not.toContain("20+1=21");
         expect(rendered).not.toContain("(55%)");
@@ -217,7 +218,8 @@ describe("RPG adventure chat rendering", () => {
         });
 
         expect(messages).toHaveLength(1);
-        expect(messages[0]).toContain("The Last Gate");
+        expect(messages[0]).toContain("The party enters.");
+        expect(messages[0]).not.toContain("The Last Gate");
         expect(messages[0]).toContain("The adventure ended with a 1.40x payout rate!");
         expect(messages[0]).not.toContain("$(newline)");
         expect(messages[0]).not.toContain("XP");
