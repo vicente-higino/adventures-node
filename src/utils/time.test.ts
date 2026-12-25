@@ -1,5 +1,5 @@
 import { describe, beforeEach, afterEach, test, expect, vi } from "vitest";
-import { formatTimeToWithSeconds } from "./time";
+import { formatMinutes, formatTimeToWithSeconds } from "./time";
 
 describe("formatTimeToWithSeconds", () => {
     beforeEach(() => {
@@ -45,5 +45,18 @@ describe("formatTimeToWithSeconds", () => {
     test("uses dayjs relative time for durations over 60 minutes in the past", () => {
         const date = new Date("2025-04-20T09:30:00.000Z"); // 2.5 hours in the past
         expect(formatTimeToWithSeconds(date)).toBe("3 hours");
+    });
+});
+
+describe("formatMinutes", () => {
+    const HOUR = 60 * 60 * 1000;
+
+    test.each([
+        [0, "0 minutes"],
+        [1.5 * HOUR, "1 hour 30 minutes"],
+        [24 * HOUR, "24 hours"],
+        [25.5 * HOUR, "25 hours 30 minutes"],
+    ])("formats %d ms as %s", (ms, expected) => {
+        expect(formatMinutes(ms)).toBe(expected);
     });
 });
