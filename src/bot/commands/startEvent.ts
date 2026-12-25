@@ -40,7 +40,7 @@ export const startLegendaryEventCommand = createBotCommand(
                 const legendaryWeight = Math.round(boxMullerTransform(25, 10, 20));
                 const increasedPercentage = roundToDecimalPlaces((legendaryWeight / getTotalWeight()) * 100, 2);
                 const msg = isLegendaryEventActive()
-                    ? `@${userDisplayName} improved the current Legendary Fishing Event Odds! +${increasedPercentage}%`
+                    ? `@${userDisplayName} improved the current Legendary Fishing Event Odds! +${increasedPercentage}% for 90 minutes`
                     : `@${userDisplayName} has started a Legendary Fishing Event!`;
                 if (!manualLegendaryEventTask(legendaryWeight, 90 * 60 * 1000, msg, undefined, undefined, true)) {
                     await grantRedeemable({ userId, channelProviderId: broadcasterId, redeemableCode: "legendary_event_ticket" });

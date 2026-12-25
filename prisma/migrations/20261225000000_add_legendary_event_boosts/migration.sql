@@ -1,0 +1,2 @@
+ALTER TABLE "LegendaryEvent"
+ADD COLUMN "boosts" JSONB NOT NULL DEFAULT '[]';

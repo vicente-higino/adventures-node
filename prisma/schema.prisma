@@ -487,6 +487,7 @@ model LegendaryEvent {
     message         String?
     startedAt       DateTime @default(now())
     endsAt          DateTime
+    boosts          Json     @default("[]")
     active          Boolean  @default(true)
     createdAt       DateTime @default(now())
     updatedAt       DateTime @updatedAt

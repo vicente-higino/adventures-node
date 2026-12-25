@@ -9,22 +9,28 @@ import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import relativeTime from "dayjs/plugin/relativeTime";
 import cron from "node-cron";
+import { z } from "zod";
 import { RARITY_WEIGHTS_DEFAULT } from "./constants";
 import { getChanceByRarity, modifyRarityWeights, resetRarityWeights } from "./rarities";
 
 dayjs.extend(duration);
 dayjs.extend(relativeTime);
 
+/** Each source of odds (random event, ticket, Christmas) expires on its own. */
+const boostSchema = z.object({ weight: z.number(), endsAt: z.number() });
+type LegendaryBoost = z.infer<typeof boostSchema>;
+
+const DEFAULT_EVENT_NAME = "Legendary Event";
+
 // Replace the three separate variables with a single state object
 const legendaryEventState: {
     active: boolean;
     timeout: NodeJS.Timeout | null;
     recordId: number | null;
-    legendaryWeight: number;
-    endsAt: number;
+    boosts: LegendaryBoost[];
     name: string;
     recordPromise: Promise<number> | null;
-} = { active: false, timeout: null, recordId: null, legendaryWeight: 0, endsAt: 0, name: "Legendary Event", recordPromise: null };
+} = { active: false, timeout: null, recordId: null, boosts: [], name: DEFAULT_EVENT_NAME, recordPromise: null };
 
 export function isLegendaryEventActive() {
     return legendaryEventState.active;
@@ -33,9 +39,8 @@ export function isLegendaryEventActive() {
 async function endLegendaryEvent(name: string) {
     if (!legendaryEventState.active) return;
     legendaryEventState.active = false;
-    legendaryEventState.legendaryWeight = 0;
-    legendaryEventState.endsAt = 0;
-    legendaryEventState.name = "Legendary Event";
+    legendaryEventState.boosts = [];
+    legendaryEventState.name = DEFAULT_EVENT_NAME;
     resetRarityWeights();
     if (legendaryEventState.timeout) {
         clearTimeout(legendaryEventState.timeout);
@@ -114,6 +119,74 @@ async function endLegendaryEvent(name: string) {
     sendActionToAllChannel(`The ${name} has ended. Legendary fish odds are back to normal.`);
 }
 
+function getTotalBoostWeight(boosts: LegendaryBoost[]): number {
+    return boosts.reduce((total, boost) => total + boost.weight, 0);
+}
+
+function getCommonWeight(legendaryWeight: number): number {
+    return RARITY_WEIGHTS_DEFAULT.Common - legendaryWeight + RARITY_WEIGHTS_DEFAULT.Legendary;
+}
+
+function getActiveBoosts(): LegendaryBoost[] {
+    const now = Date.now();
+    return legendaryEventState.boosts.filter(boost => boost.endsAt > now);
+}
+
+function applyBoostWeights() {
+    const legendaryWeight = getTotalBoostWeight(legendaryEventState.boosts);
+    modifyRarityWeights({ Legendary: legendaryWeight, Common: getCommonWeight(legendaryWeight) });
+}
+
+/** Wakes up when the next boost expires, and ends the event once none are left. */
+function scheduleNextBoostExpiry() {
+    if (legendaryEventState.timeout) clearTimeout(legendaryEventState.timeout);
+    const nextExpiry = Math.min(...legendaryEventState.boosts.map(boost => boost.endsAt));
+    legendaryEventState.timeout = setTimeout(
+        () => {
+            legendaryEventState.boosts = getActiveBoosts();
+            if (legendaryEventState.boosts.length === 0) {
+                endLegendaryEvent(legendaryEventState.name);
+                return;
+            }
+            applyBoostWeights();
+            persistEvent();
+            scheduleNextBoostExpiry();
+        },
+        Math.max(0, nextExpiry - Date.now()),
+    );
+}
+
+function persistEvent(message?: string) {
+    const { boosts, name, recordId, recordPromise } = legendaryEventState;
+    const data = { name, legendaryWeight: getTotalBoostWeight(boosts), endsAt: new Date(Math.max(...boosts.map(boost => boost.endsAt))), boosts };
+    const update = (id: number) => prisma.legendaryEvent.update({ where: { id }, data }).then(rec => rec.id);
+
+    let persistence: Promise<number>;
+    if (recordPromise) {
+        // wait for the pending write so updates land in order
+        persistence = recordPromise.then(update);
+    } else if (recordId) {
+        persistence = update(recordId);
+    } else {
+        persistence = prisma.legendaryEvent.create({ data: { ...data, message, startedAt: new Date() } }).then(rec => rec.id);
+    }
+
+    legendaryEventState.recordPromise = persistence;
+    persistence
+        .then(id => {
+            if (legendaryEventState.recordPromise === persistence) {
+                legendaryEventState.recordId = id;
+                legendaryEventState.recordPromise = null;
+            }
+        })
+        .catch(err => {
+            if (legendaryEventState.recordPromise === persistence) {
+                legendaryEventState.recordPromise = null;
+            }
+            logger.error(err, "Failed to persist legendary event");
+        });
+}
+
 export const legendaryEventTaskPerChannel = (channels: string[]) =>
     cron.createTask("*/1 * * * *", c => {
         if (legendaryEventState.active) {
@@ -130,83 +203,46 @@ export const legendaryEventTaskPerChannel = (channels: string[]) =>
 
 /**
  * Manually starts a Legendary Fishing Event for the given channels.
+ * With `stack`, the weight is added to a running event for `durationMs` only.
+ * A running event keeps its name unless `name` is given.
  */
 export function manualLegendaryEventTask(
     legendaryWeight: number,
     durationMs: number,
     start: string = "A Legendary Fishing Event has started!",
-    msg: string = "Legendary fish are much more likely",
-    name: string = "Legendary Event",
+    msg?: string,
+    name?: string,
     stack = false,
 ): boolean {
     if (legendaryEventState.active && !stack) {
         return false;
     }
 
-    const now = Date.now();
-    const endsAt = Math.max(legendaryEventState.endsAt, now + durationMs);
-    const combinedLegendaryWeight = legendaryEventState.active ? legendaryEventState.legendaryWeight + legendaryWeight : legendaryWeight;
-    const commonWeight = RARITY_WEIGHTS_DEFAULT.Common - combinedLegendaryWeight + RARITY_WEIGHTS_DEFAULT.Legendary;
-    if (commonWeight < 0) {
+    const boosts = [...getActiveBoosts(), { weight: legendaryWeight, endsAt: Date.now() + durationMs }];
+    if (getCommonWeight(getTotalBoostWeight(boosts)) < 0) {
         return false;
     }
 
+    legendaryEventState.name = name ?? (legendaryEventState.active ? legendaryEventState.name : DEFAULT_EVENT_NAME);
     legendaryEventState.active = true;
-    legendaryEventState.legendaryWeight = combinedLegendaryWeight;
-    legendaryEventState.endsAt = endsAt;
-    legendaryEventState.name = name;
-    modifyRarityWeights({ Legendary: combinedLegendaryWeight, Common: commonWeight });
-    const legendaryChanceAfter = getChanceByRarity("Legendary");
-    const chanceStr = `+${roundToDecimalPlaces(legendaryChanceAfter, 2).toFixed(2)}%`;
+    legendaryEventState.boosts = boosts;
+    applyBoostWeights();
+    const chanceStr = `+${roundToDecimalPlaces(getChanceByRarity("Legendary"), 2).toFixed(2)}%`;
+    const description = msg ?? "Legendary fish are much more likely";
     const { channels } = getBotConfig();
     for (const channel of channels) {
         if (isChannelLive({ username: channel })) continue;
-        if (stack) {
+        if (stack && msg === undefined) {
             sendActionToChannel(channel, `${start} (${chanceStr}) ${EVENT_STARTED_EMOTES(channel)}`);
         } else {
-            sendActionToChannel(channel, `${start} ${msg} for the next ${formatMinutes(durationMs)}! ${chanceStr} ${EVENT_STARTED_EMOTES(channel)}`);
+            sendActionToChannel(
+                channel,
+                `${start} ${description} for the next ${formatMinutes(durationMs)}! ${chanceStr} ${EVENT_STARTED_EMOTES(channel)}`,
+            );
         }
     }
-    // persist event to DB
-    if (legendaryEventState.recordId) {
-        legendaryEventState.recordPromise = prisma.legendaryEvent
-            .update({ where: { id: legendaryEventState.recordId }, data: { legendaryWeight: combinedLegendaryWeight, endsAt: new Date(endsAt) } })
-            .then(rec => rec.id);
-    } else if (legendaryEventState.recordPromise) {
-        legendaryEventState.recordPromise = legendaryEventState.recordPromise.then(recordId =>
-            prisma.legendaryEvent
-                .update({
-                    where: { id: recordId },
-                    data: { legendaryWeight: legendaryEventState.legendaryWeight, endsAt: new Date(legendaryEventState.endsAt) },
-                })
-                .then(rec => rec.id),
-        );
-    } else {
-        legendaryEventState.recordPromise = prisma.legendaryEvent
-            .create({ data: { name, legendaryWeight: combinedLegendaryWeight, message: msg, startedAt: new Date(), endsAt: new Date(endsAt) } })
-            .then(rec => rec.id);
-    }
-    const persistence = legendaryEventState.recordPromise;
-    persistence
-        .then(recordId => {
-            if (legendaryEventState.recordPromise === persistence) {
-                legendaryEventState.recordId = recordId;
-                legendaryEventState.recordPromise = null;
-            }
-        })
-        .catch(err => {
-            if (legendaryEventState.recordPromise === persistence) {
-                legendaryEventState.recordPromise = null;
-            }
-            logger.error(err, "Failed to persist legendary event");
-        });
-
-    if (legendaryEventState.timeout) {
-        clearTimeout(legendaryEventState.timeout);
-    }
-    legendaryEventState.timeout = setTimeout(() => {
-        endLegendaryEvent(name);
-    }, endsAt - now);
+    persistEvent(description);
+    scheduleNextBoostExpiry();
     return true;
 }
 
@@ -219,15 +255,16 @@ export function startLegendaryTasks(): void {
             if (active) {
                 legendaryEventState.active = true;
                 legendaryEventState.recordId = active.id;
-                legendaryEventState.legendaryWeight = active.legendaryWeight;
-                legendaryEventState.endsAt = new Date(active.endsAt).getTime();
                 legendaryEventState.name = active.name;
-                // apply weights
-                modifyRarityWeights({ Legendary: active.legendaryWeight, Common: w => w - active.legendaryWeight + 1 });
-                const remaining = new Date(active.endsAt).getTime() - Date.now();
-                if (remaining > 0) {
-                    legendaryEventState.timeout = setTimeout(() => endLegendaryEvent(active.name), remaining);
-                    // sendActionToAllChannel(`Resuming ${active.name}! Legendary fish are still more likely for the next ${formatMinutes(remaining)}.`);
+                // events saved before boosts were tracked only have a total weight
+                const saved = z.array(boostSchema).min(1).safeParse(active.boosts);
+                legendaryEventState.boosts = saved.success
+                    ? saved.data
+                    : [{ weight: active.legendaryWeight, endsAt: new Date(active.endsAt).getTime() }];
+                legendaryEventState.boosts = getActiveBoosts();
+                if (legendaryEventState.boosts.length > 0) {
+                    applyBoostWeights();
+                    scheduleNextBoostExpiry();
                 } else {
                     // event expired but still marked active in DB; end it
                     endLegendaryEvent(active.name);
@@ -244,13 +281,15 @@ function christmasLegendaryEvent() {
     cron.schedule(
         "0 0 25 12 *",
         () => {
-            manualLegendaryEventTask(
+            const started = manualLegendaryEventTask(
                 100,
                 24 * 60 * 60 * 1000,
                 "The Legendary Christmas Event has started!",
                 "Holiday magic is in the water, and legendary fish are much more likely",
                 "Legendary Christmas Event",
+                true, // join an event that is already running
             );
+            if (!started) logger.warn("Legendary Christmas Event could not start, legendary odds are already at the limit");
         },
         { timezone: "UTC" },
     );
