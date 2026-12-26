@@ -15,8 +15,40 @@ env:
   OCI_PUSH: ${{ vars.OCI_PUSH }}
 
 jobs:
+  test:
+    name: Type check and test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    # src/env.ts requires these to be set. The tests don't connect to anything.
+    env:
+      TWITCH_CLIENT_ID: test
+      TWITCH_CLIENT_SECRET: test
+      TWTICH_EVENTSUB_PROXY_HOST: localhost
+      TWTICH_EVENTSUB_PROXY_PORT: 8001
+      TWTICH_EVENTSUB_SECRET: test-secret-value
+      TWTICH_REDIRECT_URI: http://localhost
+      DATABASE_URL: postgresql://test:test@localhost:5432/test
+      COOLDOWN_FISHING_IN_HOURS: 1
+      COOLDOWN_ADVENTURE_IN_HOURS: 1
+      COOLDOWN_DUEL_IN_HOURS: 1
+      CH_MIGRATIONS_HOST: http://localhost:8123
+      CH_MIGRATIONS_USER: test
+      CH_MIGRATIONS_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run type-check
+      - run: npm test
+
   build:
     name: Build OCI Images
+    needs: test
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
