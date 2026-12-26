@@ -50,6 +50,28 @@ Hono, Prisma, and Twurple.
     npm run dev
     ```
 
+## Deployment
+
+Pushing a `v*.*.*` tag runs the tests and publishes the image. Once that
+finishes, deploy the version (without the `v`):
+
+```bash
+ssh server 'REPO_PATH=/root/adventures-node IMAGE_TAG=1.10.10 bash -s' < ./scripts/deploy.sh
+```
+
+To roll back, deploy an earlier version. Database migrations are not undone.
+
+The compose file on the server needs this in its `server` service:
+
+```yaml
+image: ghcr.io/vicente-higino/adventures-node:${IMAGE_TAG:-latest}
+healthcheck:
+  test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
+  interval: 5s
+  retries: 10
+  start_period: 60s
+```
+
 ## Usage
 
 - The bot exposes HTTP endpoints for adventure, fishing, points, duels, and
