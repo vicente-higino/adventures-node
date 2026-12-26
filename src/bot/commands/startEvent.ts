@@ -2,10 +2,13 @@ import { consumeRedeemable, grantRedeemable } from "@/common/redeemables";
 import { isLegendaryEventActive, manualLegendaryEventTask } from "@/fishing";
 import { getTotalWeight } from "@/fishing/rarities";
 import { boxMullerTransform, roundToDecimalPlaces } from "@/utils/misc";
+import { formatMinutes } from "@/utils/time";
 import { Mutex } from "async-mutex";
 import { ms } from "ms";
 import { getBotPrefix } from "..";
 import { createAdminBotCommand, createBotCommand } from "../botCommandWithKeywords";
+
+const TICKET_DURATION_MS = 90 * 60 * 1000;
 
 const mutex = new Mutex();
 export const startEventCommand = createAdminBotCommand(
@@ -39,10 +42,11 @@ export const startLegendaryEventCommand = createBotCommand(
             if (redeem) {
                 const legendaryWeight = Math.round(boxMullerTransform(25, 10, 20));
                 const increasedPercentage = roundToDecimalPlaces((legendaryWeight / getTotalWeight()) * 100, 2);
+                const duration = formatMinutes(TICKET_DURATION_MS);
                 const msg = isLegendaryEventActive()
-                    ? `@${userDisplayName} improved the current Legendary Fishing Event Odds! +${increasedPercentage}% for 90 minutes`
-                    : `@${userDisplayName} has started a Legendary Fishing Event!`;
-                if (!manualLegendaryEventTask(legendaryWeight, 90 * 60 * 1000, msg, undefined, undefined, true)) {
+                    ? `@${userDisplayName} improved the current Legendary Fishing Event Odds! +${increasedPercentage}% for the next ${duration}!`
+                    : `@${userDisplayName} has started a Legendary Fishing Event for the next ${duration}!`;
+                if (!manualLegendaryEventTask(legendaryWeight, TICKET_DURATION_MS, msg, undefined, undefined, true)) {
                     await grantRedeemable({ userId, channelProviderId: broadcasterId, redeemableCode: "legendary_event_ticket" });
                     say(`@${userDisplayName}, the Legendary Fishing Event could not be stacked. Your ticket was returned.`);
                 }
